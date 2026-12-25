@@ -1,0 +1,56 @@
+name: Testen
+
+# Läuft bei jedem Push auf einen Arbeitszweig: bauen, rechnen lassen, im Emulator mit der Fernbedienung durchklicken.
+# Danach liegt eine Testfassung unter „Releases“ (Name: test). Die echte App baut release.yml.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/*') }}
+          restore-keys: gradle-
+      - name: Bauen und Logik testen
+        run: ./gradlew testDebugUnitTest assembleDebug assembleProbe --no-daemon --console=plain
+      - name: Läuft auch auf 32 Bit?
+        run: bash tools/check-apk.sh app/build/outputs/apk/probe/app-probe.apk
+      - name: Emulator holen
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo find "$ANDROID_HOME/ndk" -mindepth 1 -delete   # nicht gebraucht, der Emulator will viel Platz
+          sudo apt-get install -y -qq --no-install-recommends imagemagick > /dev/null
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$BIN/sdkmanager" --install emulator platform-tools "system-images;android-30;default;x86_64" "system-images;android-34;default;x86_64" > /dev/null
+          for api in 30 34; do echo no | "$BIN/avdmanager" create avd -n "api$api" -k "system-images;android-$api;default;x86_64" -d pixel; done
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Durchklicken (Android 11 wie Fire OS 8)
+        run: bash tools/emulator.sh api30 demo
+      - name: Echte Seite von Apple (neuere Web-Technik)
+        if: always()
+        run: bash tools/emulator.sh api34 apple
+      - name: Testfassung veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/probe/app-probe.apk musictaste-tv-test.apk
+          gh release delete test --yes --cleanup-tag 2>/dev/null || true
+          gh release create test musictaste-tv-test.apk --prerelease --target "$GITHUB_SHA" --title "Testfassung" \
+            --notes "Nur zum Ausprobieren. Heißt am Fernseher „MusicTaste Test“ und hat eigene Bewertungen, die NICHT in die echte App übernommen werden. Vor einer neuen Testfassung die alte deinstallieren."

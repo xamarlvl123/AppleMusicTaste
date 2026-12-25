@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MusicTaste" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#0C0A18</item>
+        <item name="android:colorAccent">#FF2E93</item>
+    </style>
+</resources>

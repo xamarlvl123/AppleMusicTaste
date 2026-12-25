@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Nachgebauter Webplayer für Tests ohne Apple-Konto: gleiche Schnittstelle wie MusicKit, erfundene Musik, kein Ton.
+     Nur in der Test-Fassung enthalten. Start: adb shell am start -n …/de.musictaste.tv.MainActivity --ez demo true -->
+<html><head><meta charset="utf-8"><title>Demo</title></head><body><div style="color:#fff;font:40px sans-serif;padding:80px">Apples Webplayer (Demo)</div>
+<script>
+(function () {
+  const COVER = (i) => ({ url: 'file:///android_asset/demo/cover' + (i % 12) + '.jpg', bgColor: ['a3235f', '7a4a12', '14506b', '3a1c70', '145a34', '6d120f', '16306e', '6b5310', '5c1468', '0f5f5a', '6b0f12', '2c1a6e'][i % 12] });
+  const ALBUMS = [['Neonregen', 'Luma Vale', 2024], ['Currents of Glass', 'The Paper Moons', 2015], ['Tiefsee', 'Oktavia', 2021], ['Violet Static', 'Mira Sol', 2023], ['Wintergarten', 'Haus Nord', 2019], ['Red Room Radio', 'Kilo Club', 2022],
+    ['Blaue Stunde', 'Oktavia', 2025], ['Goldrausch', 'Jano Ferro', 2018], ['Afterglow', 'Luma Vale', 2020], ['Moosgrün', 'Haus Nord', 2017], ['Rostrot', 'Jano Ferro', 2024], ['Indigo Letters', 'Mira Sol', 2026]];
+  const LISTS = ['Gym', 'Spätschicht', 'Lieblinge 2026', 'Autofahrt', 'Sonntag', 'Zum Einschlafen', 'Deep Focus'];
+  const WORDS = ['Let It Shine', 'Nangs', 'Der Moment', 'Yes, I’m Changing', 'Irgendwann', 'Gossip', 'The Less I Know', 'Past Life', 'Disciples', 'Same Old Mistakes (feat. Mira Sol)'];
+  const album = (i, type) => ({ id: 'l.' + i, type: type || 'library-albums', attributes: { name: ALBUMS[i][0], artistName: ALBUMS[i][1], releaseDate: ALBUMS[i][2] + '-05-01', trackCount: 10, artwork: COVER(i), playParams: { id: 'l.' + i } } });
+  const list = (i) => ({ id: 'p.' + i, type: 'library-playlists', attributes: { name: LISTS[i], artwork: COVER(i * 5 + 2), playParams: { id: 'p.' + i } } });
+  const song = (al, n) => ({ id: 'i.' + al + '-' + n, type: 'library-songs', attributes: { name: WORDS[n], artistName: ALBUMS[al][1], albumName: ALBUMS[al][0], trackNumber: n + 1, durationInMillis: 150000 + ((al * 37 + n * 53) % 140) * 1000, artwork: COVER(al), playParams: { id: 'i.' + al + '-' + n, catalogId: String(1000 + al * 10 + n) } } });
+  const albumTracks = (i) => WORDS.map((_, n) => song(i, n));
+  const listTracks = (i) => Array.from({ length: 24 }, (_, k) => song((k * 5 + i) % 12, (k * 3 + i) % 10));
+  const TEXT = ['Die Stadt wird langsam leise', 'Und Licht fällt auf Metall', 'Wir drehen unsre Kreise', 'Wie Chrom im freien Fall', 'Ich hör dich durch das Rauschen', 'Du bist noch immer da', 'Wir könnten Rollen tauschen', 'Und wären uns ganz nah', 'Dann glänzt die Nacht wie Silber', 'Und alles wird ganz klar'];
+
+  const events = {}, fire = (n) => (events[n] || []).forEach((f) => f({}));
+  let timer = 0;
+  const mk = window.__demo = {
+    isAuthorized: !/abgemeldet/.test(location.search), previewOnly: false, storefrontId: 'de', playbackState: 0, currentPlaybackTime: 0, currentPlaybackDuration: 0,
+    shuffleMode: 0, repeatMode: 0, queue: { items: [] }, nowPlayingItemIndex: -1, nowPlayingItem: null, _whenConfigured: Promise.resolve(),
+    addEventListener(n, f) { (events[n] = events[n] || []).push(f); }, removeEventListener() {},
+    async authorize() { mk.isAuthorized = true; fire('authorizationStatusDidChange'); },
+    async unauthorize() { mk.isAuthorized = false; mk.pause(); fire('authorizationStatusDidChange'); },
+    async setQueue(q) {
+      const [, kind, i] = /^(l|p)\.(\d+)$/.exec(q.album || q.playlist || '') || [];
+      const items = q.songs ? q.songs.map((id) => { const [a, n] = id.slice(2).split('-').map(Number); return song(a, n); }) : kind === 'l' ? albumTracks(+i) : listTracks(+i);
+      mk.queue = { items }; go(q.startWith || 0); await mk.play();
+    },
+    async play() { if (!mk.nowPlayingItem) return; mk.playbackState = 2; clearInterval(timer); timer = setInterval(() => { mk.currentPlaybackTime++; if (mk.currentPlaybackTime >= mk.currentPlaybackDuration) mk.skipToNextItem(); }, 1000); fire('playbackStateDidChange'); },
+    async pause() { clearInterval(timer); if (mk.nowPlayingItem) mk.playbackState = 3; fire('playbackStateDidChange'); },
+    async skipToNextItem() { go(Math.min(mk.queue.items.length - 1, mk.nowPlayingItemIndex + 1)); },
+    async skipToPreviousItem() { go(Math.max(0, mk.nowPlayingItemIndex - 1)); },
+    async seekToTime(t) { mk.currentPlaybackTime = t; fire('playbackStateDidChange'); },
+    api: { async music(path, params) {
+      const p = params || {}, off = p.offset || 0; let m;
+      const slice = (all, n) => ({ data: { data: all.slice(off, off + n), next: off + n < all.length ? path + '?offset=' + (off + n) : undefined } });
+      if (path === '/v1/me/storefront') return { data: { data: [{ id: 'de' }] } };
+      if (path === '/v1/me/recent/played') return slice([album(1), list(2), album(6), album(3), list(1), album(10), album(8)], 10);
+      if (path === '/v1/me/library/recently-added') return slice([6, 11, 0, 10, 3, 5, 2].map((i) => album(i)), 25);
+      if (path === '/v1/me/library/playlists') return slice(LISTS.map((_, i) => list(i)), 100);
+      if (path === '/v1/me/library/albums') return slice(ALBUMS.map((_, i) => album(i)), 8);
+      if (path === '/v1/me/library/songs') return slice(ALBUMS.flatMap((_, i) => albumTracks(i)), 50);
+      if ((m = /\/library\/albums\/l\.(\d+)\/tracks/.exec(path))) return slice(albumTracks(+m[1]), 100);
+      if ((m = /\/library\/playlists\/p\.(\d+)\/tracks/.exec(path))) return slice(listTracks(+m[1]), 10);
+      if (/\/lyrics$/.test(path)) return { data: { data: [{ attributes: { ttml: '<tt xmlns="http://www.w3.org/ns/ttml"><body><div>' + Array.from({ length: 40 }, (_, i) => '<p begin="' + (4 + i * 4) + '.0" end="' + (8 + i * 4) + '.0">' + TEXT[i % 10] + '</p>').join('') + '</div></body></tt>' } }] } };
+      throw { errorCode: 'NOT_FOUND' };
+    } },
+  };
+  function go(i) { mk.nowPlayingItemIndex = i; mk.nowPlayingItem = mk.queue.items[i]; mk.currentPlaybackTime = 0; mk.currentPlaybackDuration = mk.nowPlayingItem.attributes.durationInMillis / 1000; fire('nowPlayingItemDidChange'); }
+  window.MusicKit = { getInstance: () => mk };
+})();
+</script></body></html>

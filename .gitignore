@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Signaturschlüssel gehören NIE ins Repo, nur in die GitHub-Secrets
+*.jks
+*.keystore
+*.pfx
+*.p12
+schluessel/
