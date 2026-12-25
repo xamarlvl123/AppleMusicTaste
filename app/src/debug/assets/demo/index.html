@@ -18,6 +18,14 @@
 
   const events = {}, fire = (n) => (events[n] || []).forEach((f) => f({}));
   let timer = 0;
+  // Leiser echter Ton: Android gibt die Play/Pause-Taste nur an eine App, die wirklich etwas abspielt.
+  const RATE = 8000, wav = new Uint8Array(44 + RATE * 2), head = new DataView(wav.buffer);
+  [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([at, id]) => head.setUint32(at, id));
+  [[4, 36 + RATE * 2], [16, 16], [24, RATE], [28, RATE], [40, RATE * 2]].forEach(([at, n]) => head.setUint32(at, n, true));
+  [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([at, n]) => head.setUint16(at, n, true));
+  for (let i = 44; i < wav.length; i++) wav[i] = 128 + 6 * Math.sin(i * 2 * Math.PI * 220 / RATE);
+  const sound = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+  sound.loop = true;
   const mk = window.__demo = {
     isAuthorized: !/abgemeldet/.test(location.search), previewOnly: false, storefrontId: 'de', playbackState: 0, currentPlaybackTime: 0, currentPlaybackDuration: 0,
     shuffleMode: 0, repeatMode: 0, queue: { items: [] }, nowPlayingItemIndex: -1, nowPlayingItem: null, _whenConfigured: Promise.resolve(),
@@ -29,8 +37,8 @@
       const items = q.songs ? q.songs.map((id) => { const [a, n] = id.slice(2).split('-').map(Number); return song(a, n); }) : kind === 'l' ? albumTracks(+i) : listTracks(+i);
       mk.queue = { items }; go(q.startWith || 0); await mk.play();
     },
-    async play() { if (!mk.nowPlayingItem) return; mk.playbackState = 2; clearInterval(timer); timer = setInterval(() => { mk.currentPlaybackTime++; if (mk.currentPlaybackTime >= mk.currentPlaybackDuration) mk.skipToNextItem(); }, 1000); fire('playbackStateDidChange'); },
-    async pause() { clearInterval(timer); if (mk.nowPlayingItem) mk.playbackState = 3; fire('playbackStateDidChange'); },
+    async play() { if (!mk.nowPlayingItem) return; mk.playbackState = 2; sound.play().catch((e) => console.log('MusicTaste: Ton ' + e)); clearInterval(timer); timer = setInterval(() => { mk.currentPlaybackTime++; if (mk.currentPlaybackTime >= mk.currentPlaybackDuration) mk.skipToNextItem(); }, 1000); fire('playbackStateDidChange'); },
+    async pause() { sound.pause(); clearInterval(timer); if (mk.nowPlayingItem) mk.playbackState = 3; fire('playbackStateDidChange'); },
     async skipToNextItem() { go(Math.min(mk.queue.items.length - 1, mk.nowPlayingItemIndex + 1)); },
     async skipToPreviousItem() { go(Math.max(0, mk.nowPlayingItemIndex - 1)); },
     async seekToTime(t) { mk.currentPlaybackTime = t; fire('playbackStateDidChange'); },

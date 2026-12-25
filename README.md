@@ -17,6 +17,14 @@ https://github.com/xamarlvl123/AppleMusicTaste/releases/latest/download/musictas
 
 Updates kommen über dieselbe Adresse. Deine Bewertungen bleiben dabei erhalten.
 
+## Erster Start
+
+1. **Bei Apple anmelden** drücken. Es öffnet sich Apples eigene Anmeldeseite mit einem Mauszeiger: Steuerkreuz bewegt, OK klickt, am Bildrand wird gescrollt.
+2. Danach erscheint deine Mediathek. Die Anmeldung bleibt gespeichert.
+3. Einen Song abspielen und unter **Einstellungen → Techniktest** nachsehen: Bei „Ganze Songs über 30 s“ muss ein grüner Haken stehen.
+
+Bleibt der Anmeldebildschirm stehen, obwohl du dich angemeldet hast: **Webplayer zeigen** drücken und dort oben auf „Anmelden“ klicken. Das ist Apples zweiter Weg zur selben Anmeldung.
+
 ## Fernbedienung
 
 | Taste | Was passiert |

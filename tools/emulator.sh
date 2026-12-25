@@ -66,6 +66,10 @@ if [ "$mode" = demo ]; then
   echo "Läuft die Wiedergabe im Hintergrund weiter?"
   key $BACK; key $BACK; key $BACK; sleep 1
   is "im Hintergrund aktiv" "$(adb shell dumpsys media_session | grep -c 'state=PlaybackState {state=3')" 1
+  adb shell input keyevent 127; sleep 3
+  is "Pause-Taste außerhalb der App" "$(adb shell dumpsys media_session | grep -c 'state=PlaybackState {state=2')" 1
+  adb shell input keyevent 126; sleep 3
+  is "Play-Taste außerhalb der App" "$(adb shell dumpsys media_session | grep -c 'state=PlaybackState {state=3')" 1
   alive
   adb shell am force-stop $pkg
   adb shell am start -W -n $pkg/de.musictaste.tv.MainActivity --ez demo true --ez signedOut true > /dev/null

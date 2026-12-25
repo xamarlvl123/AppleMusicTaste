@@ -1,6 +1,7 @@
 package de.musictaste.tv.ui
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
@@ -47,19 +48,23 @@ class Feed<T>(private val scope: CoroutineScope, private val load: suspend (Int)
     var loaded by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     private var next = 0
+    private var loadedAt = 0L
 
     fun first() { if (!loaded && !loading) fetch(0) }
     fun more() { if (loaded && next > 0 && !loading) fetch(next) }
     fun refresh() { if (!loading) fetch(0) }
+    /** Nach ein paar Minuten nochmal nachsehen, zum Beispiel bei „Zuletzt gehört“ */
+    fun refreshIfOld() { if (loaded && SystemClock.elapsedRealtime() - loadedAt > 180_000) refresh() }
 
     private fun fetch(offset: Int) {
         loading = true
         scope.launch {
             try {
                 val page = load(offset)
-                if (offset == 0) { if (items != page.items) { items.clear(); items.addAll(page.items) } } else items.addAll(page.items)
+                if (offset == 0) { if (items.toList() != page.items) { items.clear(); items.addAll(page.items) } } else items.addAll(page.items)
                 next = page.next
                 loaded = true
+                loadedAt = SystemClock.elapsedRealtime()
                 error = null
             } catch (e: AppleError) {
                 error = e.message

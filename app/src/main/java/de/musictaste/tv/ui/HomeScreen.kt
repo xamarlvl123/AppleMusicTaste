@@ -48,6 +48,7 @@ fun HomeScreen(state: AppState) {
     val taste by state.store.taste.collectAsState()
     val entry = LocalEntry.current
     val hello = remember { greeting() }
+    LaunchedEffect(Unit) { state.recent.refreshIfOld(); state.added.refreshIfOld() }
     val list = entry.list("home")
     // Nach unten rutscht immer eine ganze Reihe samt Überschrift nach oben. Bei der ersten Reihe bleibt die Begrüßung stehen.
     var row by remember { mutableIntStateOf(-1) }
@@ -86,7 +87,8 @@ private fun Shelf(state: AppState, taste: Taste, title: String, name: String, fe
                 Modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(horizontal = EDGE, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (big) 24.dp else 22.dp),
             ) {
-                itemsIndexed(feed.items, key = { i, it -> "$i${it.id}" }) { i, item ->
+                // Der Platz ist der Schlüssel, nicht das Album: Kommt vorne etwas dazu, bleibt der Fokus stehen.
+                itemsIndexed(feed.items, key = { i, _ -> i }) { i, item ->
                     if (i >= feed.items.size - 12) LaunchedEffect(feed.items.size) { feed.more() }
                     if (big) BigCard(state, taste, item, "$name:$i") else ItemCard(state, taste, item, "$name:$i", 140.dp)
                 }

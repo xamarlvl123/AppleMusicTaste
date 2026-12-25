@@ -1,5 +1,6 @@
 package de.musictaste.tv.data
 
+import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import java.io.InputStream
 import java.net.Inet4Address
@@ -29,7 +30,10 @@ class ImportServer(private val target: File, private val onProgress: (Int) -> Un
         }
     }
 
-    fun stop() { socket.close(); target.delete() }
+    fun stop() { socket.close(); clean() }
+
+    /** Löscht auch die Begleitdateien, die SQLite beim Lesen daneben anlegt (-journal, -wal, -shm). */
+    private fun clean() = SQLiteDatabase.deleteDatabase(target)
 
     private fun handle(client: Socket) {
         val input = client.getInputStream().buffered()
@@ -63,7 +67,7 @@ class ImportServer(private val target: File, private val onProgress: (Int) -> Un
         } catch (e: Exception) {
             return respond(client, 400, "text/plain", e.message ?: "Die Datei ließ sich nicht lesen.")
         } finally {
-            target.delete()
+            clean()
         }
         respond(client, 200, "text/plain", message)
     }

@@ -7,8 +7,9 @@ code=$(grep -oE 'text="[0-9]{4}"' <<< "$screen" | head -1 | tr -dc 0-9)
 port=$(grep -oE 'http://[0-9.]+:[0-9]+' <<< "$screen" | head -1 | grep -oE '[0-9]+$')
 [ -n "$code" ] && [ -n "$port" ] || { echo "FEHLER  Adresse oder Code nicht gefunden"; exit 1; }
 adb forward "tcp:$port" "tcp:$port" > /dev/null
-rm -f mt.sqlite
+rm -f mt.sqlite mt.sqlite-*
 sqlite3 mt.sqlite <<'SQL'
+PRAGMA journal_mode = WAL;
 CREATE TABLE albums(id TEXT PRIMARY KEY, name TEXT, artist_names TEXT);
 CREATE TABLE tracks(id TEXT PRIMARY KEY, name TEXT, album_id TEXT, artist_names TEXT, match_key TEXT, rating INTEGER, rating_updated_at TEXT);
 CREATE TABLE tags(id INTEGER PRIMARY KEY, name TEXT, color TEXT, kind TEXT);
@@ -30,5 +31,5 @@ expect "falscher Code wird abgelehnt" "$(curl -s -o /dev/null -w '%{http_code}' 
 curl -s -H "X-Code: $code" --data-binary @mt.sqlite "http://127.0.0.1:$port/datei"; echo
 expect "Bewertung, Wiedergaben (ohne Doppelte, mit Schreibweise)" "$(db "SELECT rating || '/' || importedPlays FROM songs WHERE title = 'Erster Test'")" "9/3"
 expect "Tag übernommen" "$(db "SELECT name FROM song_tags WHERE songKey LIKE 'testband%'")" "Nachtfahrt"
-expect "Datei wieder gelöscht" "$(adb shell run-as $pkg ls cache | grep -c sqlite)" 0
+expect "Datei wieder gelöscht" "$(adb shell run-as $pkg ls cache | grep sqlite | tr -d '\r')" ""
 exit $fail
