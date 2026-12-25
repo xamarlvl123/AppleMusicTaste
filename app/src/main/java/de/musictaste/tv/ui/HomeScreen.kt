@@ -56,7 +56,7 @@ fun HomeScreen(state: AppState) {
         Box(Modifier.onFocusChanged { if (it.hasFocus) row = i }) { Shelf(state, taste, title, name, feed, big = i == 1) }
     }
     PinnedScroll(null) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 60.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 230.dp)) {
             item("hello") { ChromeTitle(hello, 40.dp, 700.dp, Modifier.padding(start = EDGE, bottom = 2.dp)) }
             item("recent") { shelf(1, "Zuletzt gehört", "recent", state.recent) }
             item("playlists") { shelf(2, "Meine Playlists", "playlists", state.playlists) }

@@ -131,7 +131,8 @@ private fun ContentDrawScope.drawRing(radius: Float, width: Float, gap: Float, s
     }
     val outer = box(gap + width)
     val frame = Path().apply { op(outer, box(gap), PathOperation.Difference) }
-    drawPath(outer, Color.Black, alpha = .28f)
+    // schmale dunkle Fuge zwischen Bild und Metall, damit sich der Rahmen auch auf hellen Covern abhebt
+    drawPath(Path().apply { op(box(gap), box(0f), PathOperation.Difference) }, Color.Black, alpha = .55f)
     drawPath(frame, Brush.linearGradient(*chromeStops, start = Offset(0f, 0f), end = Offset(size.width * .12f, size.height)))
     if (sweep <= 0f || sweep >= 1f) return
     clipPath(frame) {

@@ -112,13 +112,13 @@ fun ImportScreen(state: AppState) {
     DisposableEffect(server) { server.start(); onDispose { server.stop() } }
 
     GlowBackdrop("")
-    Column(Modifier.fillMaxSize().padding(horizontal = EDGE, vertical = 34.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = EDGE, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ChromeTitle("MusicTaste übernehmen", 36.dp, 860.dp)
         Step("1", "Schließe MusicTaste am PC. Der PC muss im selben WLAN sein wie der Fernseher.")
         Step("2", "Öffne am PC im Browser diese Adresse:")
         T(server.address ?: "Kein WLAN gefunden", 34.sp, C.text, FontWeight.ExtraBold, Modifier.padding(start = 44.dp))
         Step("3", "Wähle dort die Datei aus und gib diesen Code ein:")
-        T(server.code, 46.sp, C.gold, FontWeight.Bold, Modifier.padding(start = 44.dp), family = Heros)
+        T(server.code, 42.sp, C.gold, FontWeight.Bold, Modifier.padding(start = 44.dp), family = Heros)
         T(status, 18.sp, C.text, FontWeight.SemiBold, lines = 2)
         PillButton("Fertig", "main", { state.back() })
         T("Hast du einen Song an beiden Geräten bewertet, gewinnt die neuere Zahl. Passwörter und Einstellungen aus MusicTaste werden nicht gelesen.", 14.sp, C.dim, lines = 2)

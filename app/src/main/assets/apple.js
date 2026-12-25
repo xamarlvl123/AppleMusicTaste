@@ -166,7 +166,7 @@
     [/SUBSCRIPTION/i, 'Dafür brauchst du ein aktives Apple-Music-Abo.'],
     [/CONTENT_EQUIVALENT|CONTENT_UNAVAILABLE|CONTENT_RESTRICTED|NOT_FOUND/i, 'Dieser Song ist in deinem Land gerade nicht verfügbar.'],
     [/AUTHORIZATION|ACCESS_DENIED|TOKEN|401|403/i, 'Deine Anmeldung ist abgelaufen. Melde dich in den Einstellungen neu an.'],
-    [/NETWORK|fetch|50\d/i, 'Apple ist gerade nicht erreichbar. Prüfe das WLAN.'],
+    [/NETWORK|fetch|50\d|unable to complete/i, 'Apple ist gerade nicht erreichbar. Prüfe das WLAN.'],
   ];
   function explain(e) {
     const raw = String((e && (e.errorCode || e.name || e.status)) || '') + ' ' + String((e && (e.description || e.message)) || e || '');

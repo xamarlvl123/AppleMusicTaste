@@ -83,8 +83,8 @@ fun PlayerScreen(state: AppState) {
 
     if (state.lyrics) Row(Modifier.fillMaxSize().padding(start = EDGE)) {
         Column(Modifier.width(330.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-            Cover(song.art, 236.dp, 14.dp)
-            T(song.title, 23.sp, titleColor, FontWeight.ExtraBold, Modifier.padding(top = 16.dp))
+            Cover(song.art, 236.dp, 14.dp, Modifier.chromeRing(14.dp, 2.dp, 0.dp, always = true))
+            T(song.title, 22.sp, titleColor, FontWeight.ExtraBold, Modifier.padding(top = 16.dp), lines = 2, lineHeight = 27.sp)
             T(song.artist, 17.sp, C.sub, FontWeight.SemiBold, Modifier.padding(top = 2.dp))
             SongFacts(info, Modifier.padding(top = 8.dp), maxTags = 1)
             Progress(state, playback, Modifier.padding(top = 10.dp))
@@ -92,7 +92,7 @@ fun PlayerScreen(state: AppState) {
         }
         Lyrics(state, song, playback, Modifier.weight(1f))
     } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(24.dp))
         Covers(song)
         T(song.title, 25.sp, titleColor, FontWeight.ExtraBold, Modifier.padding(top = 14.dp).width(620.dp), align = TextAlign.Center)
         T(listOf(song.artist, song.album).filter { it.isNotEmpty() }.joinToString(" · "), 16.sp, C.sub, FontWeight.SemiBold, Modifier.padding(top = 2.dp).width(620.dp), align = TextAlign.Center)
@@ -107,13 +107,13 @@ fun PlayerScreen(state: AppState) {
 @Composable
 private fun Covers(song: NowPlaying) {
     AnimatedContent(
-        song, Modifier.fillMaxWidth().height(268.dp), contentKey = { it.id + it.title }, label = "Cover",
+        song, Modifier.fillMaxWidth().height(276.dp), contentKey = { it.id + it.title }, label = "Cover",
         transitionSpec = { (fadeIn(tween(350)) + scaleIn(tween(350), .94f)) togetherWith fadeOut(tween(250)) },
     ) { s ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             s.prev?.let { Side(it, (-330).dp) }
             s.next?.let { Side(it, 330.dp) }
-            Cover(s.art, 268.dp, 16.dp)
+            Cover(s.art, 268.dp, 16.dp, Modifier.chromeRing(16.dp, 2.dp, 0.dp, always = true))
         }
     }
 }

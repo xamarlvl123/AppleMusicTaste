@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /** Bilder werden auf Fernsehern am Rand oft etwas abgeschnitten, deshalb überall dieser Abstand. */
 val EDGE = 48.dp
+private const val PLAYER_TAB = "tab:PLAYER"
 
 @Composable
 fun Root(state: AppState) {
@@ -82,16 +83,18 @@ private fun RootTabs(state: AppState) {
 @Composable
 private fun TabBar(state: AppState) {
     val now by state.apple.now.collectAsState()
+    val entry = LocalEntry.current
     val doors = remember { Tab.entries.associateWith { FocusRequester() } }
+    val playerDoor = remember { FocusRequester() }
     Box(Modifier.fillMaxWidth().height(70.dp).padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
         Row(
-            Modifier.chromeRing(100.dp, width = 1.5.dp, gap = 0.dp, always = true).background(Color(0xCC1B1730), CircleShape).padding(5.dp).enterAt { doors.getValue(state.tab) },
+            Modifier.chromeRing(100.dp, width = 1.5.dp, gap = 0.dp, always = true).background(Color(0xCC1B1730), CircleShape).padding(5.dp).enterAt { if (entry.focus == PLAYER_TAB) playerDoor else doors.getValue(state.tab) },
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             TabPill(state, Tab.HOME, doors.getValue(Tab.HOME))
             TabPill(state, Tab.LIBRARY, doors.getValue(Tab.LIBRARY))
             now?.let { song ->
-                Press("tab:PLAYER", { state.openPlayer() }, radius = 100.dp, lift = 1.08f, ring = false, label = "Läuft gerade: ${song.title}") { focused ->
+                Press(PLAYER_TAB, { state.openPlayer() }, requester = playerDoor, radius = 100.dp, lift = 1.08f, ring = false, label = "Läuft gerade: ${song.title}") { focused ->
                     Row(
                         Modifier.height(38.dp).background(if (focused) Color.White else Color.Transparent, CircleShape).padding(start = 5.dp, end = 18.dp),
                         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,

@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -48,6 +49,10 @@ fun DetailScreen(state: AppState, item: Item) {
     var tracks by remember { mutableStateOf<List<Track>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Von links kommend beginnt die Liste beim ersten Song, danach dort, wo du zuletzt warst.
+    val entry = LocalEntry.current
+    var row by remember { mutableIntStateOf(entry.focus.removePrefix("track:").toIntOrNull() ?: 0) }
+    val doors = remember { HashMap<Int, FocusRequester>().apply { put(row, FocusRequester()) } }
     LaunchedEffect(attempt) {
         error = null
         try { tracks = state.tracks(item) } catch (e: AppleError) { error = e.message }
@@ -78,9 +83,9 @@ fun DetailScreen(state: AppState, item: Item) {
                 if (error != null) PillButton("Nochmal versuchen", "retry", { attempt++ }, Modifier.padding(top = 16.dp))
             }
             else -> PinnedScroll(200.dp) {
-                LazyColumn(Modifier.fillMaxSize(), state = LocalEntry.current.list("tracks"), contentPadding = PaddingValues(start = 26.dp, end = EDGE, top = 34.dp, bottom = 34.dp)) {
+                LazyColumn(Modifier.fillMaxSize().enterAt { doors.getValue(row) }, state = LocalEntry.current.list("tracks"), contentPadding = PaddingValues(start = 26.dp, end = EDGE, top = 34.dp, bottom = 34.dp)) {
                     itemsIndexed(list, key = { i, it -> "$i${it.id}" }) { i, track ->
-                        SongRow(state, taste, track, if (item.isAlbum && track.number > 0) track.number else i + 1, "track:$i", showArtist = !item.isAlbum || track.artist != item.subtitle) {
+                        SongRow(state, taste, track, if (item.isAlbum && track.number > 0) track.number else i + 1, "track:$i", showArtist = !item.isAlbum || track.artist != item.subtitle, requester = doors.getOrPut(i) { FocusRequester() }, onFocus = { row = i }) {
                             state.apple.play(item, index = track.index)
                         }
                     }
@@ -111,7 +116,7 @@ private fun Score(taste: Taste, item: Item, tracks: List<Track>?) {
 @Composable
 fun SongRow(
     state: AppState, taste: Taste, track: Track, number: Int?, focusKey: String,
-    showCover: Boolean = false, showArtist: Boolean = true, onPlay: () -> Unit,
+    showCover: Boolean = false, showArtist: Boolean = true, requester: FocusRequester = remember { FocusRequester() }, onFocus: () -> Unit = {}, onPlay: () -> Unit,
 ) {
     val info = taste.song(track.key)
     val now by state.apple.now.collectAsState()
@@ -119,7 +124,7 @@ fun SongRow(
     val color = Rating.color(info.rating).text
     Press(
         focusKey, { if (track.playable) onPlay() else state.apple.say("Diesen Song gibt es bei Apple gerade nicht.") }, Modifier.fillMaxWidth(),
-        onLong = { state.rate(track) }, onFocus = { state.glow = track.color }, radius = 13.dp, lift = 1.02f, label = "${track.title}, ${track.artist}",
+        onLong = { state.rate(track) }, onFocus = { state.glow = track.color; onFocus() }, requester = requester, radius = 13.dp, lift = 1.02f, label = "${track.title}, ${track.artist}",
     ) { focused ->
         Row(
             Modifier.fillMaxWidth().height(56.dp).background(if (focused) Color(0x33FFFFFF) else Color.Transparent, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp),

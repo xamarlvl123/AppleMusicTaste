@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +67,7 @@ fun RatingOverlay(state: AppState, target: RateTarget) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.width(800.dp).chromeRing(28.dp, 2.5.dp, 0.dp, always = true).background(Color(0xF7161226), RoundedCornerShape(28.dp)).padding(horizontal = 34.dp, vertical = 28.dp),
+            Modifier.width(820.dp).chromeRing(28.dp, 2.5.dp, 0.dp, always = true).background(Color(0xF7161226), RoundedCornerShape(28.dp)).padding(horizontal = 34.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.spacedBy(26.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -87,8 +88,8 @@ fun RatingOverlay(state: AppState, target: RateTarget) {
                     val on = n == choice
                     val scale by animateFloatAsState(if (on) 1.32f else 1f, spring(.55f, 700f), label = "Zahl")
                     Box(
-                        Modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (on) 1f else .62f }.then(if (on) Modifier.chromeRing(100.dp, 3.dp, 3.dp) else Modifier),
-                    ) { Sticker(if (n == 0) null else n.toDouble(), 50.dp, label = if (n > 0) "$n" else if (isAlbum) "Ø" else "–") }
+                        Modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (on) 1f else .62f; compositingStrategy = CompositingStrategy.ModulateAlpha }.then(if (on) Modifier.chromeRing(100.dp, 3.dp, 3.dp) else Modifier),
+                    ) { Sticker(if (n == 0) null else n.toDouble(), 48.dp, label = if (n > 0) "$n" else if (isAlbum) "Ø" else "–") }
                 }
             }
             val zero = if (isAlbum) "Schnitt der Songs verwenden" else "Bewertung entfernen"

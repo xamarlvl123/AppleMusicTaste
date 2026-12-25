@@ -12,7 +12,7 @@ nohup "$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-sna
 trap 'adb emu kill > /dev/null 2>&1; sleep 8' EXIT
 timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -30 emulator.log; exit 1; }
 adb shell wm size 1080x1920; adb shell wm density 320
-adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 15
 adb install -r app/build/outputs/apk/debug/app-debug.apk | tail -1
 adb logcat -c
@@ -44,13 +44,13 @@ if [ "$mode" = demo ]; then
   key $RIGHT; sees "Mediathek"; shot 06-mediathek 3
   key $DOWN $DOWN $DOWN $RIGHT; shot 07-alben-raster 3
   key $OK; sees "Abspielen"; sees "Der Moment"; shot 08-album 3
-  key $RIGHT $DOWN $DOWN; shot 09-songzeile
+  key $RIGHT $RIGHT $RIGHT $DOWN $DOWN; shot 09-songzeile
   adb shell input keyevent --longpress $OK; sees "Song bewerten"; shot 10-bewerten
   key $LEFT $LEFT $RIGHT $OK; sees "Abspielen"; shot 11-nach-bewerten
   key $OK; sleep 3
   key $MENU; sees "Song bewerten"; key $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $OK; sleep 1
   is "zehn Punkte gespeichert" "$(db 'SELECT rating FROM songs WHERE ratedAt > 1000 ORDER BY ratedAt DESC LIMIT 1')" 10
-  key $LEFT; key $LEFT; key $UP; key $BACK; key $BACK
+  key $BACK; key $BACK
   key $RIGHT; shot 12-laeuft-gerade-reiter
   key $OK; shot 13-player 4
   key $PLAY; sleep 1; shot 14-pause
