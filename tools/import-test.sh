@@ -31,5 +31,5 @@ expect "falscher Code wird abgelehnt" "$(curl -s -o /dev/null -w '%{http_code}' 
 curl -s -H "X-Code: $code" --data-binary @mt.sqlite "http://127.0.0.1:$port/datei"; echo
 expect "Bewertung, Wiedergaben (ohne Doppelte, mit Schreibweise)" "$(db "SELECT rating || '/' || importedPlays FROM songs WHERE title = 'Erster Test'")" "9/3"
 expect "Tag übernommen" "$(db "SELECT name FROM song_tags WHERE songKey LIKE 'testband%'")" "Nachtfahrt"
-expect "Datei wieder gelöscht" "$(adb shell run-as $pkg ls cache | grep sqlite | tr -d '\r')" ""
+expect "Datei wieder gelöscht" "$(adb shell run-as $pkg ls cache | grep musictaste-import | tr -d '\r')" ""
 exit $fail
